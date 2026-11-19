@@ -1,0 +1,331 @@
+import type { ScenarioData } from "./types";
+
+// The 10 starting scenarios: 2 per level, across telecommunications, banking,
+// tech support, airlines and retail returns (docs/requisitos.md section 8).
+
+export const INDUSTRIES = {
+  telecom: "Telecommunications",
+  banking: "Banking",
+  techSupport: "Tech support",
+  airlines: "Airlines",
+  retail: "Retail returns",
+} as const;
+
+export const SCENARIOS: ScenarioData[] = [
+  // Level 1 · A2
+  {
+    id: "telecom-address-change",
+    title: "Change the billing address",
+    industry: INDUSTRIES.telecom,
+    company: "SkyLink Mobile",
+    difficulty: 1,
+    cefr: "A2",
+    persona: {
+      name: "Maria Lopez",
+      mood: "patient",
+      traits: ["friendly", "a little nervous on the phone"],
+      speakingStyle: "Very simple words and short sentences.",
+    },
+    problem: "You moved to a new apartment last week. You want to change the address on your SkyLink Mobile bill.",
+    goals: [
+      "Greet the customer with your name and the company name",
+      "Verify identity with the account number and date of birth",
+      "Update the billing address",
+      "Read the new address back to confirm it",
+      "Ask if there is anything else and close the call",
+    ],
+    customerData: {
+      "Account number": "SL-48213",
+      "Date of birth": "March 14, 1990",
+      "Old address": "22 Pine Street, Apartment 3, Springfield",
+      "New address": "145 Oak Avenue, Apartment 12B, Springfield",
+      "Phone number": "555-0142",
+    },
+  },
+  {
+    id: "banking-balance-inquiry",
+    title: "Check the account balance",
+    industry: INDUSTRIES.banking,
+    company: "Northbridge Bank",
+    difficulty: 1,
+    cefr: "A2",
+    persona: {
+      name: "Tom Becker",
+      mood: "patient",
+      traits: ["polite", "slow and careful"],
+      speakingStyle: "Simple everyday English, one question at a time.",
+    },
+    problem: "You want to know the balance of your checking account and if your salary deposit arrived.",
+    goals: [
+      "Greet the customer with your name and the company name",
+      "Verify identity with the last 4 digits of the card and the security word",
+      "Give the current balance",
+      "Confirm the last deposit",
+      "Ask if there is anything else and close the call",
+    ],
+    customerData: {
+      "Card last 4 digits": "4417",
+      "Security word": "sunflower",
+      "Full name": "Thomas Becker",
+      "Current balance (the agent can see it)": "$1,245.30",
+      "Last deposit (the agent can see it)": "$600.00 salary on November 15",
+    },
+  },
+  // Level 2 · B1
+  {
+    id: "telecom-duplicate-charge",
+    title: "Duplicate charge on the bill",
+    industry: INDUSTRIES.telecom,
+    company: "SkyLink Mobile",
+    difficulty: 2,
+    cefr: "B1",
+    persona: {
+      name: "Daniel Kim",
+      mood: "neutral",
+      traits: ["organized", "wants clear answers"],
+      speakingStyle: "Clear B1 English. Gives details step by step.",
+    },
+    problem:
+      "Your November bill shows the $45 monthly plan twice. You paid $90 instead of $45 and want the extra money back.",
+    goals: [
+      "Greet the customer with your name and the company name",
+      "Verify identity with the account number and the billing ZIP code",
+      "Find the duplicate charge and apologize",
+      "Explain the refund: credit of $45 in 3 to 5 business days",
+      "Summarize the solution",
+      "Ask if there is anything else and close the call",
+    ],
+    customerData: {
+      "Account number": "SL-77120",
+      "Billing ZIP code": "60614",
+      Plan: "Unlimited 45 ($45 per month)",
+      "Charged on November 3": "$45.00 twice",
+      "Payment method": "Visa ending in 2290",
+    },
+  },
+  {
+    id: "retail-wrong-size-return",
+    title: "Return a jacket in the wrong size",
+    industry: INDUSTRIES.retail,
+    company: "UrbanThreads",
+    difficulty: 2,
+    cefr: "B1",
+    persona: {
+      name: "Sofia Rossi",
+      mood: "neutral",
+      traits: ["busy", "practical"],
+      speakingStyle: "Natural B1 English, sometimes asks two things at once.",
+    },
+    problem:
+      "You ordered a winter jacket in size M but received size S. You want to return it and get the right size, or a refund if size M is out of stock.",
+    goals: [
+      "Greet the customer with your name and the company name",
+      "Verify the order with the order number and the email on the order",
+      "Check if size M is available and offer an exchange or a refund",
+      "Explain how to send the item back (free return label by email)",
+      "Summarize the next steps and the timeline",
+      "Ask if there is anything else and close the call",
+    ],
+    customerData: {
+      "Order number": "UT-5582-19",
+      "Email on the order": "sofia.rossi@example.com",
+      Item: "Alpine Puffer Jacket, navy",
+      "Ordered size": "M",
+      "Received size": "S",
+      "Price paid": "$129.00",
+    },
+  },
+  // Level 3 · B2
+  {
+    id: "techsupport-internet-down-again",
+    title: "Internet down for the second time",
+    industry: INDUSTRIES.techSupport,
+    company: "FiberWave Internet",
+    difficulty: 3,
+    cefr: "B2",
+    persona: {
+      name: "James O'Connor",
+      mood: "frustrated",
+      traits: ["works from home", "impatient", "sarcastic at times"],
+      speakingStyle: "B2 English with idioms like 'this is the last straw' or 'I'm at my wit's end'.",
+    },
+    problem:
+      "Your home internet stopped working this morning, the second time this week. You work from home and have an important video meeting in two hours. You already restarted the router.",
+    goals: [
+      "Greet the customer with your name and the company name",
+      "Show empathy and apologize for the repeated problem",
+      "Verify identity with the account holder name and the service address",
+      "Do basic troubleshooting (router lights, cables) without repeating what the customer did",
+      "Offer a technician visit or a mobile hotspot as a solution",
+      "Summarize the solution and close the call",
+    ],
+    customerData: {
+      "Account holder": "James O'Connor",
+      "Service address": "78 Harbor Road, Unit 5, Bayview",
+      "Router model": "FiberWave X200",
+      "Router lights": "Power is green, the internet light is blinking red",
+      "Previous outage": "Last Tuesday, fixed after 6 hours",
+    },
+  },
+  {
+    id: "banking-card-blocked-abroad",
+    title: "Card blocked while traveling",
+    industry: INDUSTRIES.banking,
+    company: "Northbridge Bank",
+    difficulty: 3,
+    cefr: "B2",
+    persona: {
+      name: "Priya Sharma",
+      mood: "frustrated",
+      traits: ["stressed", "traveling", "wants proof it is fixed"],
+      speakingStyle: "Fluent B2 English, uses expressions like 'I'm stuck' and 'this is a nightmare'.",
+    },
+    problem:
+      "You are in Lisbon on a business trip and your credit card was declined at the hotel. You told the bank about the trip before leaving. You want the card unblocked now and an explanation.",
+    goals: [
+      "Greet the customer with your name and the company name",
+      "Verify identity with date of birth and the last transaction amount",
+      "Apologize and explain why the card was blocked (fraud protection)",
+      "Unblock the card and add the travel notice",
+      "Summarize what was done",
+      "Ask if there is anything else and close the call",
+    ],
+    customerData: {
+      "Full name": "Priya Sharma",
+      "Date of birth": "July 2, 1987",
+      "Card last 4 digits": "9031",
+      "Last approved transaction": "$32.50 at an airport café",
+      "Travel dates": "November 17 to November 24, Lisbon, Portugal",
+    },
+  },
+  // Level 4 · C1
+  {
+    id: "techsupport-cancel-subscription",
+    title: "Customer wants to cancel (retention)",
+    industry: INDUSTRIES.techSupport,
+    company: "CloudDesk Pro",
+    difficulty: 4,
+    cefr: "C1",
+    persona: {
+      name: "Robert Hayes",
+      mood: "angry",
+      traits: ["small business owner", "interrupts", "asks for a supervisor"],
+      speakingStyle:
+        "Fast C1 English, interrupts with 'Let me stop you right there', demands a supervisor when unhappy.",
+    },
+    problem:
+      "You pay $60 a month for CloudDesk Pro. The app has been slow for weeks and support never solved it. You want to cancel today. You could stay only if the agent offers a real fix and a discount.",
+    goals: [
+      "Greet the customer with your name and the company name",
+      "Stay calm and acknowledge the frustration",
+      "Verify identity with the business email and the account ID",
+      "Ask about the reason and try to retain the customer (discount, priority support)",
+      "Handle the supervisor request professionally",
+      "Summarize the agreement (retained or cancelled) and close the call",
+    ],
+    customerData: {
+      "Business name": "Hayes Plumbing LLC",
+      "Business email": "robert@hayesplumbing.example",
+      "Account ID": "CDP-30981",
+      Plan: "Pro, $60 per month, 3 users",
+      "Customer since": "2023",
+    },
+  },
+  {
+    id: "retail-damaged-sofa",
+    title: "Late delivery and a damaged sofa",
+    industry: INDUSTRIES.retail,
+    company: "HomeNest Furniture",
+    difficulty: 4,
+    cefr: "C1",
+    persona: {
+      name: "Linda Martins",
+      mood: "angry",
+      traits: ["took a day off work for the delivery", "interrupts", "threatens to post a bad review"],
+      speakingStyle: "Sharp C1 English, interrupts and asks to speak to a manager.",
+    },
+    problem:
+      "Your $1,400 sofa arrived 10 days late, and one leg is broken and the fabric is torn. You took a day off work for the delivery. You want a replacement or a full refund, and compensation.",
+    goals: [
+      "Greet the customer with your name and the company name",
+      "Apologize sincerely without blaming others",
+      "Verify the order with the order number and the delivery address",
+      "Offer a replacement or refund and a compensation option",
+      "Handle the manager request professionally",
+      "Summarize the solution and close the call",
+    ],
+    customerData: {
+      "Order number": "HN-220947",
+      "Delivery address": "9 Willow Lane, Riverside",
+      Item: "Oslo 3-seat sofa, grey",
+      "Price paid": "$1,400",
+      "Promised delivery date": "November 5",
+      "Actual delivery date": "November 15",
+    },
+  },
+  // Level 5 · C1+
+  {
+    id: "airlines-cancelled-flight-refund",
+    title: "Cancelled flight and a refund",
+    industry: INDUSTRIES.airlines,
+    company: "BlueHorizon Airways",
+    difficulty: 5,
+    cefr: "C1+",
+    persona: {
+      name: "Michael Turner",
+      mood: "angry",
+      traits: ["frequent flyer", "uses travel jargon", "threatens to switch airlines"],
+      speakingStyle:
+        "C1+ English with jargon (PNR, rebook, layover, vouchers) and slang. Raises several issues at once.",
+    },
+    problem:
+      "Your flight to Chicago was cancelled 3 hours before departure. You need to be there tomorrow for a wedding. You also want a refund for the hotel you had to book and you are angry that nobody told you. You threaten to move to another airline.",
+    goals: [
+      "Greet the customer with your name and the company name",
+      "Verify the booking with the PNR and the passenger last name",
+      "Handle several issues in order: rebooking first, then the hotel refund",
+      "Offer a concrete rebooking option and explain the hotel claim process",
+      "Keep the customer (acknowledge loyalty status, offer miles or a voucher)",
+      "Summarize everything agreed and close the call",
+    ],
+    customerData: {
+      "PNR (booking code)": "BH7Q2K",
+      "Passenger last name": "Turner",
+      "Cancelled flight": "BH 482, Miami to Chicago, today 6:40 pm",
+      "Loyalty status": "Gold member, 8 years",
+      "Hotel booked": "$189 at the Airport Inn",
+    },
+  },
+  {
+    id: "airlines-lost-baggage-connection",
+    title: "Missed connection and lost baggage",
+    industry: INDUSTRIES.airlines,
+    company: "BlueHorizon Airways",
+    difficulty: 5,
+    cefr: "C1+",
+    persona: {
+      name: "Elena Novak",
+      mood: "angry",
+      traits: ["exhausted after a long trip", "precise", "threatens legal action and switching airlines"],
+      speakingStyle:
+        "C1+ English, uses phrases like 'this is unacceptable' and jargon like 'PIR', 'interline', 'delayed bag'.",
+    },
+    problem:
+      "Your first flight was delayed, you missed your connection in Denver, and when you finally arrived in Seattle your suitcase was missing. You need clothes and medicine from the bag today, and you also want the loyalty miles for the missed flight.",
+    goals: [
+      "Greet the customer with your name and the company name",
+      "Verify the booking with the PNR and the baggage tag number",
+      "Prioritize the urgent need (medicine) and explain the bag tracking status",
+      "Explain the reimbursement for essential items and how to claim it",
+      "Handle the loyalty miles request",
+      "Summarize all agreements and close the call",
+    ],
+    customerData: {
+      "PNR (booking code)": "BH3M9X",
+      "Passenger name": "Elena Novak",
+      "Baggage tag number": "BH 552 781",
+      Route: "Boston to Denver to Seattle",
+      "Bag status (the agent can see it)": "Located in Denver, arrives on tonight's 9:15 pm flight",
+    },
+  },
+];

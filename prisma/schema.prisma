@@ -1,0 +1,323 @@
+// CC Simulator database schema.
+// Tables follow docs/requisitos.md section 7. The `users`, `sessions`, `accounts`,
+// `verifications` and `rate_limits` tables also hold the fields Better Auth needs.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  super_admin
+  teacher
+  student
+}
+
+enum CallStatus {
+  in_progress
+  completed
+  abandoned
+  eval_pending
+}
+
+enum MessageRole {
+  agent
+  customer
+}
+
+enum XpSource {
+  call
+  badge
+  streak
+}
+
+enum NotificationType {
+  rank_up
+  badge
+}
+
+model Academy {
+  id             String   @id @default(cuid())
+  name           String
+  slug           String   @unique
+  isGeneral      Boolean  @default(false) @map("is_general")
+  dailyCallLimit Int      @default(10) @map("daily_call_limit")
+  timezone       String   @default("America/Bogota")
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  users       User[]
+  inviteCodes InviteCode[]
+  calls       Call[]
+  xpEvents    XpEvent[]
+
+  @@map("academies")
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  /// Better Auth's "name" field.
+  displayName        String    @map("display_name")
+  /// Better Auth requires an email. Users log in with a username, so this is a
+  /// synthetic, never-shown value: <username>@users.ccsim.invalid
+  email              String    @unique
+  emailVerified      Boolean   @default(false) @map("email_verified")
+  image              String?
+  username           String    @unique
+  role               Role      @default(student)
+  academyId          String    @map("academy_id")
+  xpTotal            Int       @default(0) @map("xp_total")
+  coins              Int       @default(0)
+  currentStreak      Int       @default(0) @map("current_streak")
+  /// Academy-local calendar date of the last evaluated call.
+  lastPlayedOn       DateTime? @map("last_played_on") @db.Date
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  active             Boolean   @default(true)
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  academy       Academy        @relation(fields: [academyId], references: [id])
+  sessions      Session[]
+  accounts      Account[]
+  calls         Call[]
+  xpEvents      XpEvent[]
+  userBadges    UserBadge[]
+  notifications Notification[]
+  createdCodes  InviteCode[]   @relation("InviteCodeCreator")
+
+  @@index([academyId])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime @map("expires_at")
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?
+  /// scrypt hash produced by Better Auth.
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+/// Login attempt counters used by Better Auth's rate limiter (RF-04).
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt @map("last_request")
+
+  @@map("rate_limits")
+}
+
+model InviteCode {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  academyId   String    @map("academy_id")
+  role        Role
+  maxUses     Int       @map("max_uses")
+  uses        Int       @default(0)
+  expiresAt   DateTime? @map("expires_at")
+  createdById String?   @map("created_by")
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  academy   Academy @relation(fields: [academyId], references: [id])
+  createdBy User?   @relation("InviteCodeCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([academyId])
+  @@map("invite_codes")
+}
+
+model Scenario {
+  id           String   @id
+  title        String
+  industry     String
+  company      String
+  difficulty   Int
+  cefr         String
+  /// { name, mood: "patient" | "neutral" | "frustrated" | "angry", traits[], speakingStyle }
+  persona      Json
+  problem      String
+  /// Call goals the agent should reach, string[]
+  goals        Json
+  /// Fictional customer data the customer can give when asked.
+  customerData Json     @map("customer_data")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  calls Call[]
+
+  @@map("scenarios")
+}
+
+model Call {
+  id             String     @id @default(cuid())
+  userId         String     @map("user_id")
+  academyId      String     @map("academy_id")
+  scenarioId     String     @map("scenario_id")
+  status         CallStatus @default(in_progress)
+  startedAt      DateTime   @default(now()) @map("started_at")
+  endedAt        DateTime?  @map("ended_at")
+  lastActivityAt DateTime   @default(now()) @map("last_activity_at")
+  agentTurns     Int        @default(0) @map("agent_turns")
+  tokensIn       Int        @default(0) @map("tokens_in")
+  tokensOut      Int        @default(0) @map("tokens_out")
+  costUsd        Decimal    @default(0) @map("cost_usd") @db.Decimal(12, 6)
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  academy    Academy       @relation(fields: [academyId], references: [id])
+  scenario   Scenario      @relation(fields: [scenarioId], references: [id])
+  messages   CallMessage[]
+  evaluation Evaluation?
+  xpEvents   XpEvent[]
+
+  @@index([userId, startedAt])
+  @@index([academyId, startedAt])
+  @@index([status, lastActivityAt])
+  @@map("calls")
+}
+
+model CallMessage {
+  id        String      @id @default(cuid())
+  callId    String      @map("call_id")
+  seq       Int
+  role      MessageRole
+  content   String
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  call Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@unique([callId, seq])
+  @@map("call_messages")
+}
+
+model Evaluation {
+  id                String    @id @default(cuid())
+  callId            String    @unique @map("call_id")
+  /// { grammar, vocabulary, empathy, protocol, resolution } clamped to 0..100
+  scores            Json
+  /// Weighted score computed by the server (RF-15)
+  overallScore      Int       @map("overall_score")
+  corrections       Json
+  betterPhrases     Json      @map("better_phrases")
+  protocolChecklist Json      @map("protocol_checklist")
+  strengths         Json
+  improvements      Json
+  summaryEn         String    @map("summary_en")
+  translationEs     Json?     @map("translation_es")
+  model             String
+  /// What the player earned for this evaluation (XP, coins, rank up, badges)
+  rewards           Json?
+  /// Set once XP and coins have been granted. Guards against double rewards.
+  rewardedAt        DateTime? @map("rewarded_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  call Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@map("evaluations")
+}
+
+model XpEvent {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  academyId String   @map("academy_id")
+  amount    Int
+  source    XpSource
+  callId    String?  @map("call_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  academy Academy @relation(fields: [academyId], references: [id])
+  call    Call?   @relation(fields: [callId], references: [id], onDelete: SetNull)
+
+  @@index([academyId, createdAt])
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@map("xp_events")
+}
+
+model Badge {
+  id          String @id @default(cuid())
+  code        String @unique
+  name        String
+  description String
+  icon        String
+  xpReward    Int    @default(0) @map("xp_reward")
+  coinReward  Int    @default(0) @map("coin_reward")
+
+  userBadges UserBadge[]
+
+  @@map("badges")
+}
+
+model UserBadge {
+  id       String   @id @default(cuid())
+  userId   String   @map("user_id")
+  badgeId  String   @map("badge_id")
+  earnedAt DateTime @default(now()) @map("earned_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@map("user_badges")
+}
+
+/// In-app notices for rank ups and new badges (RF-25).
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String           @map("user_id")
+  type      NotificationType
+  title     String
+  body      String
+  readAt    DateTime?        @map("read_at")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
