@@ -1,6 +1,10 @@
 import Link from "next/link";
-import { Headset, Languages, MessageSquareText, Trophy } from "lucide-react";
+import { ArrowRight, Languages, MessageSquareText, Trophy } from "lucide-react";
+import { HowItWorks } from "@/components/how-it-works/how-it-works-lazy";
+import { GameplayVideo, ScreenshotGallery } from "@/components/media-gallery";
+import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
+import pkg from "../../package.json";
 
 const FEATURES = [
   {
@@ -22,18 +26,10 @@ const FEATURES = [
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-10 sm:py-16">
-      <header className="flex items-center justify-between">
-        <div className="flex items-center gap-2 font-semibold">
-          <Headset className="size-5 text-primary" />
-          CC Simulator
-        </div>
-        <Button asChild variant="ghost">
-          <Link href="/login">Log in</Link>
-        </Button>
-      </header>
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-10 sm:py-14">
+      <SiteHeader />
 
-      <section className="mt-16 flex flex-col items-center text-center sm:mt-24">
+      <section className="mt-16 flex flex-col items-center text-center sm:mt-20">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">CC Simulator</h1>
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
           Practice call center English. You are the agent, an AI plays the customer, and after every call you get a
@@ -49,7 +45,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mt-16 grid gap-4 sm:mt-24 sm:grid-cols-3">
+      <section className="mt-16 grid gap-4 sm:mt-20 sm:grid-cols-3">
         {FEATURES.map((f) => (
           <div key={f.title} className="rounded-xl border bg-background p-5">
             <f.icon className="size-6 text-primary" />
@@ -58,6 +54,57 @@ export default function HomePage() {
           </div>
         ))}
       </section>
+
+      <section id="how-it-works" className="mt-20 grid gap-6" aria-labelledby="how-it-works-title">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="how-it-works-title" className="text-2xl font-semibold sm:text-3xl">
+              How it works
+            </h2>
+            <p className="mt-1 text-muted-foreground">One call, three steps. Move your mouse over the scene.</p>
+          </div>
+          <Button asChild variant="link" className="px-0">
+            <Link href="/how-it-works">
+              Full screen and video <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+        <HowItWorks variant="embed" />
+      </section>
+
+      <section className="mt-20 grid gap-6" aria-labelledby="real-call-title">
+        <div>
+          <h2 id="real-call-title" className="text-2xl font-semibold sm:text-3xl">
+            Watch a real call
+          </h2>
+          <p className="mt-1 text-muted-foreground">
+            A Trainee takes a level 1 call, gets the evaluation, translates it and ranks up to Junior Agent.
+          </p>
+        </div>
+        <GameplayVideo />
+      </section>
+
+      <section className="mt-20 grid gap-6" aria-labelledby="screens-title">
+        <div>
+          <h2 id="screens-title" className="text-2xl font-semibold sm:text-3xl">
+            Inside the game
+          </h2>
+          <p className="mt-1 text-muted-foreground">Click a screen to see it full size.</p>
+        </div>
+        <ScreenshotGallery />
+      </section>
+
+      <section className="mt-20 flex flex-col items-center gap-4 rounded-2xl border bg-background p-8 text-center">
+        <h2 className="text-2xl font-semibold">Ready for your first customer?</h2>
+        <p className="max-w-xl text-muted-foreground">
+          Ask your academy for an invitation code and start with level 1.
+        </p>
+        <Button asChild size="lg">
+          <Link href="/register">Create my account</Link>
+        </Button>
+      </section>
+
+      <SiteFooter version={pkg.version} />
     </main>
   );
 }

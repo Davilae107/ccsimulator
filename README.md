@@ -2,7 +2,27 @@
 
 Juego web para practicar inglés de call center: el alumno hace de agente, una IA hace de cliente y, al terminar cada llamada, recibe un puntaje, sus errores corregidos y frases más profesionales. Gana XP, CC Coins, insignias y puestos en el ranking.
 
-Los requisitos y el plan están en [docs/requisitos.md](docs/requisitos.md). Este repositorio implementa la versión 1 (tareas 1 a 12).
+Los requisitos y el plan están en [docs/requisitos.md](docs/requisitos.md). Este repositorio implementa la versión 1 (tareas 1 a 12). Los cambios de cada versión están en [docs/versiones](docs/versiones/README.md); la actual es la [1.1.0](docs/versiones/v1.1.0.md).
+
+## Cómo funciona
+
+| 1. Take the call                                                                                                 | 2. Get corrected                                                                                            | 3. Level up                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| ![La llamada](public/media/how-it-works/step-1.png)                                                              | ![La evaluación](public/media/how-it-works/step-2.png)                                                      | ![Las recompensas](public/media/how-it-works/step-3.png)                                       |
+| El cliente de IA llama con un problema real. El alumno lo saluda, verifica su identidad y lo resuelve en inglés. | Al colgar recibe un puntaje en 5 categorías, la checklist del protocolo y cada error junto a su corrección. | Gana XP y CC Coins, mantiene la racha, consigue insignias y desbloquea clientes más difíciles. |
+
+Videos (también están en la página de inicio y en `/how-it-works`):
+
+- **Animación con Three.js** (28 s): [MP4](public/media/videos/how-it-works.mp4) · [WebM](public/media/videos/how-it-works.webm)
+- **Una llamada real, de principio a fin** (1 min 20 s): [MP4](public/media/videos/gameplay.mp4) · [WebM](public/media/videos/gameplay.webm)
+
+[![Resultados de una llamada](public/media/videos/gameplay-poster.png)](public/media/videos/gameplay.mp4)
+
+| Llamada en curso                              | Correcciones                                              | Panel del profesor                                                      |
+| --------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- |
+| ![Llamada](public/media/screenshots/call.png) | ![Correcciones](public/media/screenshots/corrections.png) | ![Progreso de un alumno](public/media/screenshots/teacher-progress.png) |
+
+Todas las capturas están en `public/media/screenshots/`. Para regenerar imágenes y videos: `npm run media` (ver [v1.1.0](docs/versiones/v1.1.0.md#npm-run-media)).
 
 ## Puesta en marcha local
 
@@ -29,14 +49,15 @@ Sin clave de IA, pon `AI_PROVIDER="mock"` en `.env`: la app funciona entera con 
 
 ## Scripts
 
-| Script                                  | Qué hace                                                                                           |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `npm run dev` / `build` / `start`       | Next.js                                                                                            |
-| `npm run lint` · `typecheck` · `format` | ESLint, TypeScript, Prettier                                                                       |
-| `npm test`                              | Vitest: pruebas unitarias + de integración (necesita la base de Docker)                            |
-| `npm run test:unit`                     | Solo la lógica pura del juego, sin base de datos                                                   |
-| `npm run test:e2e`                      | Playwright: compila la app, la levanta en el puerto 3100 con la base `ccsim_test` y la IA simulada |
-| `npm run db:studio`                     | Prisma Studio                                                                                      |
+| Script                                  | Qué hace                                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `npm run dev` / `build` / `start`       | Next.js                                                                                                       |
+| `npm run lint` · `typecheck` · `format` | ESLint, TypeScript, Prettier                                                                                  |
+| `npm test`                              | Vitest: pruebas unitarias + de integración (necesita la base de Docker)                                       |
+| `npm run test:unit`                     | Solo la lógica pura del juego, sin base de datos                                                              |
+| `npm run test:e2e`                      | Playwright: compila la app, la levanta en el puerto 3100 con la base `ccsim_test` y la IA simulada            |
+| `npm run db:studio`                     | Prisma Studio                                                                                                 |
+| `npm run media`                         | Regenera las capturas y los videos de `public/media` con datos de demostración y la IA simulada (unos 20 min) |
 
 Las pruebas nunca llaman a un modelo real (RNF-08). Las de integración y las de Playwright borran y recrean la base `ccsim_test`; el código se niega a hacerlo con cualquier base cuyo nombre no termine en `_test`.
 
@@ -49,6 +70,9 @@ src/
     (app)/                zona privada: dashboard, play, call/[id], history, leaderboard, profile, teacher, admin
     api/calls/[id]/messages   POST: turno del agente → respuesta del cliente en streaming
     api/auth/[...all]     Better Auth
+    how-it-works/         página pública con la animación y los videos
+  components/
+    how-it-works/         animación de Three.js (línea de tiempo, escena, reproductor)
   lib/
     game/                 reglas puras: puntaje, XP, rangos, rachas, insignias, rankings, fechas por zona horaria
     ai/                   modelos (AI SDK), prompt del cliente, evaluador, traductor, precios, modelo simulado
@@ -57,7 +81,9 @@ src/
     permissions.ts        reglas de autorización
     session.ts            capa de acceso al usuario actual (todas las páginas y acciones pasan por aquí)
 prisma/                   esquema, migraciones, seed y seed de demostración
-tests/unit · tests/integration · tests/e2e
+public/media/             capturas, imágenes fijas de la animación y videos (generados con npm run media)
+docs/versiones/           un archivo por versión con sus cambios
+tests/unit · tests/integration · tests/e2e · tests/media
 ```
 
 Puntos clave:

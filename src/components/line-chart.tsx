@@ -4,7 +4,8 @@ type Series = { label: string; color: string; values: number[] };
 
 export function LineChart({ series, labels, height = 220 }: { series: Series[]; labels: string[]; height?: number }) {
   const width = 640;
-  const pad = { top: 12, right: 12, bottom: 28, left: 32 };
+  // The right padding leaves room for the last date label, which is centered on its point.
+  const pad = { top: 12, right: 30, bottom: 28, left: 32 };
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
   const count = labels.length;

@@ -81,10 +81,10 @@ test("the student takes a call, gets evaluated, translates the feedback and earn
 
   // Spanish translation, then back to English.
   await page.getByRole("button", { name: "Traducir al español" }).click();
-  await expect(page.getByTestId("summary")).toContainText("[ES]");
+  await expect(page.getByTestId("summary")).toContainText("Saludaste al cliente");
   await expect(page.getByRole("heading", { name: "Tu retroalimentación" })).toBeVisible();
   await page.getByRole("tab", { name: "English" }).click();
-  await expect(page.getByTestId("summary")).not.toContainText("[ES]");
+  await expect(page.getByTestId("summary")).toContainText("You greeted the customer");
 
   // XP in the top bar and on the leaderboard.
   const xpText = (await page.getByTestId("xp-gained").textContent()) ?? "";

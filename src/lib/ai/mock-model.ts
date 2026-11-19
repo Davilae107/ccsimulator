@@ -82,21 +82,21 @@ function evaluatorJson(prompt: Prompt): string {
         original: line,
         corrected: line.replace(/\byou account\b/gi, "your account"),
         category: "grammar",
-        explanation: "Use the possessive 'your' before a noun.",
+        explanation: PHRASES.possessive[0],
       });
     } else if (/(^|\s)i(\s|$)/.test(line)) {
       corrections.push({
         original: line,
         corrected: line.replace(/(^|\s)i(\s|$)/g, "$1I$2"),
         category: "grammar",
-        explanation: "The pronoun 'I' is always written with a capital letter.",
+        explanation: PHRASES.capitalI[0],
       });
     }
     if (/\bsorry\b/i.test(line) && !/apologi/i.test(line)) {
       betterPhrases.push({
         original: "Sorry",
         suggestion: "I apologize for the inconvenience",
-        why: "More professional and empathetic.",
+        why: PHRASES.professional[0],
       });
     }
   }
@@ -110,17 +110,66 @@ function evaluatorJson(prompt: Prompt): string {
   const protocol = Object.values(checklist).filter(Boolean).length * 25;
   const grammar = Math.max(40, 92 - corrections.length * 12);
 
+  const summary = [
+    checklist.greeting ? PHRASES.greetingDone : PHRASES.greetingMissing,
+    checklist.identityVerification ? PHRASES.verificationDone : PHRASES.verificationMissing,
+    checklist.summary ? PHRASES.summaryDone : PHRASES.summaryMissing,
+    checklist.closing ? PHRASES.closingDone : PHRASES.closingMissing,
+    ...(corrections.length > 0 ? [PHRASES.checkCorrections] : []),
+  ]
+    .map(([en]) => en)
+    .join(" ");
+
   return JSON.stringify({
     scores: { grammar, vocabulary: 78, empathy: 74, protocol, resolution: 80 },
     corrections,
     betterPhrases,
     protocolChecklist: checklist,
-    strengths: ["You kept a polite tone during the call."],
-    improvements: checklist.closing
-      ? ["Use the customer's name more often."]
-      : ['Close the call with "Is there anything else I can help you with?"'],
-    summary: `Simulated evaluation of ${lines.length} agent messages. Connect a real AI provider for detailed feedback.`,
+    strengths: [PHRASES.politeTone[0]],
+    improvements: [checklist.closing ? PHRASES.useName[0] : PHRASES.closeWith[0]],
+    summary,
   });
+}
+
+// English feedback written by the mock evaluator and its Spanish translation, so the
+// translated view shows real Spanish in demos. Unknown text gets an "[ES]" prefix.
+const PHRASES = {
+  greetingDone: [
+    "You greeted the customer with your name and the company name.",
+    "Saludaste al cliente con tu nombre y el de la empresa.",
+  ],
+  greetingMissing: [
+    "Start by greeting the customer with your name and the company name.",
+    "Empieza saludando al cliente con tu nombre y el de la empresa.",
+  ],
+  verificationDone: ["You verified the customer's identity.", "Verificaste la identidad del cliente."],
+  verificationMissing: ["Remember to verify the customer's identity.", "Recuerda verificar la identidad del cliente."],
+  summaryDone: ["You summarized the solution clearly.", "Resumiste la solución con claridad."],
+  summaryMissing: ["Summarize the solution before closing.", "Resume la solución antes de cerrar."],
+  closingDone: ["You closed the call professionally.", "Cerraste la llamada de forma profesional."],
+  closingMissing: [
+    'Close with "Is there anything else I can help you with?"',
+    'Cierra con "Is there anything else I can help you with?"',
+  ],
+  checkCorrections: ["Check the grammar corrections below.", "Revisa las correcciones de gramática abajo."],
+  politeTone: ["You kept a polite tone during the call.", "Mantuviste un tono cortés durante la llamada."],
+  useName: ["Use the customer's name more often.", "Usa el nombre del cliente con más frecuencia."],
+  closeWith: [
+    'Close the call with "Is there anything else I can help you with?"',
+    'Cierra la llamada con "Is there anything else I can help you with?"',
+  ],
+  possessive: ["Use the possessive 'your' before a noun.", "Usa el posesivo 'your' antes de un sustantivo."],
+  capitalI: [
+    "The pronoun 'I' is always written with a capital letter.",
+    "El pronombre 'I' siempre se escribe con mayúscula.",
+  ],
+  professional: ["More professional and empathetic.", "Más profesional y empático."],
+} as const;
+
+function translateKnown(text: string): string {
+  let result = text;
+  for (const [en, es] of Object.values(PHRASES)) result = result.split(en).join(es);
+  return result === text ? `[ES] ${text}` : result;
 }
 
 function translatorJson(prompt: Prompt): string {
@@ -128,7 +177,7 @@ function translatorJson(prompt: Prompt): string {
   const raw = /<content>([\s\S]*)<\/content>/.exec(text)?.[1] ?? "{}";
   const data = JSON.parse(raw) as Record<string, unknown>;
   const translate = (value: unknown): unknown => {
-    if (typeof value === "string") return `[ES] ${value}`;
+    if (typeof value === "string") return translateKnown(value);
     if (Array.isArray(value)) return value.map(translate);
     if (value && typeof value === "object") {
       return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, translate(v)]));
