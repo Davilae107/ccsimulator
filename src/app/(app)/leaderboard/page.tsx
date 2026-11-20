@@ -32,7 +32,7 @@ function TabLink({ href, active, children }: { href: string; active: boolean; ch
       aria-current={active ? "page" : undefined}
       className={cn(
         "rounded-md px-3 py-1.5 text-sm",
-        active ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground",
+        active ? "bg-card font-medium text-primary shadow-sm" : "text-muted-foreground hover:text-foreground",
       )}
     >
       {children}
@@ -65,14 +65,14 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <div className="flex gap-1 rounded-lg bg-muted p-1">
+        <div className="flex gap-1 rounded-lg bg-secondary p-1">
           {PERIODS.map((p) => (
             <TabLink key={p.value} href={`/leaderboard?period=${p.value}&scope=${scope}`} active={p.value === period}>
               {p.label}
             </TabLink>
           ))}
         </div>
-        <div className="flex gap-1 rounded-lg bg-muted p-1">
+        <div className="flex gap-1 rounded-lg bg-secondary p-1">
           {SCOPES.map((s) => (
             <TabLink key={s.value} href={`/leaderboard?period=${period}&scope=${s.value}`} active={s.value === scope}>
               {s.label === "My academy" ? user.academy.name : s.label}

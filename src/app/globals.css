@@ -48,39 +48,43 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Light theme: a soft indigo tint instead of plain white, with white cards on top. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.968 0.016 268);
+  --foreground: oklch(0.24 0.04 268);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.24 0.04 268);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.5 0.19 264);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.24 0.04 268);
+  --primary: oklch(0.55 0.2 272);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.94 0.035 272);
+  --secondary-foreground: oklch(0.36 0.14 272);
+  --muted: oklch(0.95 0.02 268);
+  --muted-foreground: oklch(0.52 0.04 268);
+  --accent: oklch(0.94 0.04 272);
+  --accent-foreground: oklch(0.36 0.14 272);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.6 0.15 264);
-  --chart-1: oklch(0.5 0.19 264);
+  --border: oklch(0.905 0.025 268);
+  --input: oklch(0.89 0.03 268);
+  --ring: oklch(0.62 0.18 272);
+  --chart-1: oklch(0.55 0.2 272);
   --chart-2: oklch(0.65 0.17 155);
   --chart-3: oklch(0.72 0.16 70);
   --chart-4: oklch(0.62 0.2 25);
   --chart-5: oklch(0.6 0.15 300);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.875rem;
+  /* Two soft glows (indigo and warm) painted behind every page. */
+  --glow-primary: oklch(0.88 0.07 272 / 0.55);
+  --glow-warm: oklch(0.93 0.07 75 / 0.5);
+  --sidebar: oklch(0.985 0.008 268);
+  --sidebar-foreground: oklch(0.24 0.04 268);
+  --sidebar-primary: oklch(0.55 0.2 272);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.94 0.04 272);
+  --sidebar-accent-foreground: oklch(0.36 0.14 272);
+  --sidebar-border: oklch(0.905 0.025 268);
+  --sidebar-ring: oklch(0.62 0.18 272);
 }
 
 .dark {
@@ -115,6 +119,8 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --glow-primary: transparent;
+  --glow-warm: transparent;
 }
 
 @layer base {
@@ -123,6 +129,10 @@
   }
   body {
     @apply bg-background text-foreground;
+    background-image:
+      radial-gradient(60rem 30rem at 0% -10%, var(--glow-primary), transparent 70%),
+      radial-gradient(50rem 28rem at 100% 0%, var(--glow-warm), transparent 70%);
+    background-attachment: fixed;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {

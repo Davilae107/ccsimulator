@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Headset } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
 import { NavLinks } from "@/components/nav-links";
 import { NotificationToaster } from "@/components/notification-toaster";
 import { PlayerStatusBar } from "@/components/player-status";
@@ -37,11 +37,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-primary/10 bg-card/85 shadow-sm shadow-primary/5 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-2">
           <div className="flex items-center justify-between gap-4">
             <Link href={homePathFor(user.role)} className="flex items-center gap-2 font-semibold">
-              <Headset className="size-5 text-primary" />
+              <BrandMark />
               <span className="hidden sm:inline">CC Simulator</span>
             </Link>
             <div className="flex items-center gap-3">

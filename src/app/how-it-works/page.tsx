@@ -68,7 +68,7 @@ export default async function HowItWorksPage({ searchParams }: PageProps<"/how-i
           ["2", "Talk and hang up", "Up to 20 messages per call. End the call when the customer is happy."],
           ["3", "Learn and repeat", "Read the corrections, translate them if you need to, and take the next call."],
         ].map(([n, title, text]) => (
-          <div key={n} className="rounded-xl border bg-background p-5">
+          <div key={n} className="rounded-2xl border border-primary/10 bg-card p-5 shadow-sm shadow-primary/5">
             <span className="flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
               {n}
             </span>

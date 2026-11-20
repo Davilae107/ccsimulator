@@ -146,7 +146,7 @@ export function CallRoom(props: {
                 ))}
               </ul>
             </div>
-            <p className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
+            <p className="rounded-lg bg-secondary p-2 text-xs text-secondary-foreground">
               Tip: start with “Thank you for calling {brief.company}, my name is {props.agentName}. How can I help you
               today?”
             </p>
@@ -200,7 +200,11 @@ export function CallRoom(props: {
           </div>
         </CardHeader>
 
-        <CardContent className="flex flex-1 flex-col gap-3 overflow-y-auto py-4" aria-live="polite" data-testid="chat">
+        <CardContent
+          className="flex flex-1 flex-col gap-3 overflow-y-auto bg-muted/50 py-4"
+          aria-live="polite"
+          data-testid="chat"
+        >
           {messages.length === 0 && (
             <p className="m-auto max-w-sm text-center text-sm text-muted-foreground">
               The customer is on the line. Greet them with your name and the company name.
@@ -209,7 +213,7 @@ export function CallRoom(props: {
           {messages.map((m) => (
             <div key={m.id} className={cn("flex gap-2", m.role === "agent" ? "justify-end" : "justify-start")}>
               {m.role === "customer" && (
-                <span className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted">
+                <span className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
                   <UserRound className="size-4" />
                 </span>
               )}
@@ -217,7 +221,9 @@ export function CallRoom(props: {
                 data-role={m.role}
                 className={cn(
                   "max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap",
-                  m.role === "agent" ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted",
+                  m.role === "agent"
+                    ? "rounded-br-sm bg-primary text-primary-foreground shadow-sm shadow-primary/20"
+                    : "rounded-bl-sm bg-card shadow-sm ring-1 ring-border",
                 )}
               >
                 {m.content ||

@@ -6,7 +6,10 @@ export function ScreenshotGallery({ limit }: { limit?: number }) {
   return (
     <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-testid="screenshot-gallery">
       {items.map((shot) => (
-        <li key={shot.file} className="overflow-hidden rounded-xl border bg-background">
+        <li
+          key={shot.file}
+          className="overflow-hidden rounded-xl border border-primary/10 bg-card shadow-sm shadow-primary/5"
+        >
           <a href={`/media/screenshots/${shot.file}`} target="_blank" rel="noopener" className="block">
             <Image
               src={`/media/screenshots/${shot.file}`}
@@ -64,7 +67,7 @@ export function ExplainerVideo() {
       sources={MEDIA.explainerVideo}
       poster={MEDIA.explainerPoster}
       testId="explainer-video"
-      className="aspect-video w-full rounded-2xl border bg-background"
+      className="aspect-video w-full rounded-2xl border bg-card"
     />
   );
 }

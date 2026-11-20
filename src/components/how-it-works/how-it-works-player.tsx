@@ -232,7 +232,7 @@ export function HowItWorksPlayer({
         <button
           type="button"
           onClick={togglePlay}
-          className="flex size-10 items-center justify-center rounded-full border bg-background hover:bg-muted"
+          className="flex size-10 items-center justify-center rounded-full border bg-card hover:bg-muted"
           aria-label={playing ? "Pause animation" : "Play animation"}
         >
           {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
@@ -245,7 +245,7 @@ export function HowItWorksPlayer({
                 onClick={() => jumpTo(i)}
                 aria-current={i === act ? "step" : undefined}
                 className={cn(
-                  "w-full rounded-xl border bg-background p-3 text-left transition-colors",
+                  "w-full rounded-xl border bg-card p-3 text-left transition-colors",
                   i === act ? "border-primary/40 shadow-sm" : "opacity-70 hover:opacity-100",
                 )}
               >

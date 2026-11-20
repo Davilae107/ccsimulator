@@ -17,14 +17,14 @@ export function PlayerStatusBar({ status }: { status: PlayerStatus }) {
           </span>
         </div>
         <div
-          className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"
+          className="mt-1 h-1.5 overflow-hidden rounded-full bg-primary/10"
           role="progressbar"
           aria-valuenow={pct}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-label={rank.nextRank ? `Progress to ${rank.nextRank.name}` : "Maximum rank"}
         >
-          <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-linear-to-r from-primary to-violet-500" style={{ width: `${pct}%` }} />
         </div>
         {rank.nextRank && (
           <div className="mt-0.5 text-[11px] text-muted-foreground">
@@ -33,11 +33,17 @@ export function PlayerStatusBar({ status }: { status: PlayerStatus }) {
         )}
       </div>
       <span className="font-medium sm:hidden">{rank.name}</span>
-      <span className="flex items-center gap-1" title="CC Coins">
+      <span
+        className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800"
+        title="CC Coins"
+      >
         <Coins className="size-4 text-amber-500" />
         <span data-testid="player-coins">{status.coins}</span>
       </span>
-      <span className="flex items-center gap-1" title="Daily streak">
+      <span
+        className="flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 font-medium text-orange-800"
+        title="Daily streak"
+      >
         <Flame className="size-4 text-orange-500" />
         {status.streak}
       </span>
