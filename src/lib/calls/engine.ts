@@ -8,10 +8,12 @@ import { parseScenario } from "@/lib/scenarios/types";
 import { ABANDON_AFTER_MINUTES, MAX_AGENT_MESSAGES_PER_CALL } from "@/lib/game/constants";
 import { isDifficultyUnlocked } from "@/lib/game/ranks";
 import { startOfLocalDay } from "@/lib/game/dates";
+import type { InputMode } from "@/generated/prisma/enums";
 
 // Call engine (task 5). It works with plain text turns: an agent turn goes in and
-// a stream of customer text comes out. A voice layer can later wrap it with
-// speech-to-text before and text-to-speech after, without changes here (RNF-06).
+// a stream of customer text comes out (RNF-06). The voice layer (v1.2.0) runs in the
+// browser (src/lib/voice): speech-to-text before the engine, text-to-speech after it.
+// The engine only stores whether the agent typed or spoke each turn (inputMode).
 
 export const CALL_ERRORS = {
   daily_limit: "You reached today's call limit. Come back tomorrow!",
@@ -111,8 +113,14 @@ async function nextSeq(callId: string, tx: Tx): Promise<number> {
 }
 
 /** Saves the agent's turn and enforces the 20 message limit and the inactivity rule. */
-async function recordAgentTurn(params: { callId: string; userId: string; content: string; now: Date }) {
-  const { callId, userId, content, now } = params;
+async function recordAgentTurn(params: {
+  callId: string;
+  userId: string;
+  content: string;
+  inputMode: InputMode;
+  now: Date;
+}) {
+  const { callId, userId, content, inputMode, now } = params;
   // Close the call first if it went stale, outside the turn's transaction so the
   // status change is not rolled back by the error below.
   await prisma.call.updateMany({
@@ -130,7 +138,9 @@ async function recordAgentTurn(params: { callId: string; userId: string; content
     if (call.agentTurns >= MAX_AGENT_MESSAGES_PER_CALL) throw new CallError("message_limit");
 
     const seq = await nextSeq(callId, tx);
-    const message = await tx.callMessage.create({ data: { callId, seq, role: "agent", content, createdAt: now } });
+    const message = await tx.callMessage.create({
+      data: { callId, seq, role: "agent", content, inputMode, createdAt: now },
+    });
     await tx.call.update({
       where: { id: callId },
       data: { agentTurns: { increment: 1 }, lastActivityAt: now },
@@ -191,10 +201,16 @@ export async function submitAgentTurn(params: {
   callId: string;
   userId: string;
   content: string;
+  /** "voice" when the agent spoke and the browser transcribed it. Defaults to "text". */
+  inputMode?: InputMode;
   now?: Date;
 }): Promise<AgentTurnResult> {
   const now = params.now ?? new Date();
-  const { call, message, history } = await recordAgentTurn({ ...params, now });
+  const { call, message, history } = await recordAgentTurn({
+    ...params,
+    inputMode: params.inputMode ?? "text",
+    now,
+  });
   const scenario = parseScenario(call.scenario);
   const { model, modelId } = getModel("customer");
 

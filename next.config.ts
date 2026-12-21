@@ -6,7 +6,7 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    // Microphone stays limited to this origin so the phase 3 voice layer can use it.
+    // The microphone is allowed only on this origin: push-to-talk in calls (v1.2.0).
     value: "camera=(), geolocation=(), microphone=(self)",
   },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },

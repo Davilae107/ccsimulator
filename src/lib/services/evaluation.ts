@@ -30,7 +30,12 @@ export async function evaluateCall(params: { callId: string; now?: Date }): Prom
   if (call.status !== "eval_pending") throw new AppError("not_ready", "This call can't be evaluated.");
 
   const scenario = parseScenario(call.scenario);
-  const messages = call.messages.map((m) => ({ seq: m.seq, role: m.role, content: m.content }));
+  const messages = call.messages.map((m) => ({
+    seq: m.seq,
+    role: m.role,
+    content: m.content,
+    inputMode: m.inputMode,
+  }));
 
   let spent: TokenUsage = { inputTokens: 0, outputTokens: 0 };
   let spentCost = 0;

@@ -51,21 +51,46 @@ export const evaluationSchema = z.object({
 
 export type EvaluationOutput = z.infer<typeof evaluationSchema>;
 
-export type TranscriptMessage = { seq: number; role: "agent" | "customer"; content: string };
+export type TranscriptMessage = {
+  seq: number;
+  role: "agent" | "customer";
+  content: string;
+  /** "voice": the agent spoke and the browser transcribed it (v1.2.0). */
+  inputMode?: "text" | "voice";
+};
+
+function isSpoken(m: TranscriptMessage): boolean {
+  return m.role === "agent" && m.inputMode === "voice";
+}
+
+function speakerLabel(m: TranscriptMessage): string {
+  if (m.role === "customer") return "CUSTOMER";
+  return isSpoken(m) ? "AGENT (spoken)" : "AGENT";
+}
 
 /**
  * Formats the call as data. Each message stays on one line and angle brackets are
  * neutralized, so the agent cannot fake speaker labels or close the transcript tag.
+ * Spoken agent turns are labeled "AGENT (spoken)".
  */
 export function formatTranscript(messages: TranscriptMessage[]): string {
   return [...messages]
     .sort((a, b) => a.seq - b.seq)
     .map((m) => {
       const clean = m.content.replace(/\s+/g, " ").replace(/</g, "‹").replace(/>/g, "›").trim();
-      return `[#${m.seq} ${m.role === "agent" ? "AGENT" : "CUSTOMER"}]: ${clean}`;
+      return `[#${m.seq} ${speakerLabel(m)}]: ${clean}`;
     })
     .join("\n");
 }
+
+/**
+ * Rules for spoken turns. Speech recognition writes little or no punctuation and can
+ * mishear a word, so those lines are graded on grammar and word choice only.
+ */
+export const SPOKEN_LINE_RULES: string[] = [
+  "Lines marked AGENT (spoken) were said out loud and turned into text by speech recognition. In those lines, ignore punctuation, capitalization and spelling: don't list them as corrections and don't lower any score for them. Correct only grammar and word choice.",
+  "Speech recognition sometimes writes a wrong word that sounds like the right one. If a word in a spoken line looks like that kind of error, give the agent the benefit of the doubt.",
+];
 
 export function buildEvaluatorPrompt(params: {
   scenario: ScenarioData;
@@ -76,10 +101,12 @@ export function buildEvaluatorPrompt(params: {
   const weights = Object.entries(SCORE_WEIGHTS)
     .map(([k, w]) => `${k} ${Math.round(w * 100)}%`)
     .join(", ");
+  const hasSpokenLines = params.messages.some(isSpoken);
 
   const system = [
     "You are a strict but fair quality assurance evaluator for call center agents who are learning English.",
     "You evaluate only the lines marked AGENT. CUSTOMER lines are context.",
+    ...(hasSpokenLines ? ["", "Spoken lines:", ...SPOKEN_LINE_RULES.map((rule) => `- ${rule}`)] : []),
     "",
     "Score each category from 0 to 100:",
     "- grammar: grammar mistakes in the agent's English.",

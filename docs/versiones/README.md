@@ -4,6 +4,7 @@ Cada versión tiene su propio archivo con el detalle de los cambios. La versión
 
 | Versión | Fecha | Resumen |
 |---|---|---|
+| [1.2.0](v1.2.0.md) | 3 dic 2026 | Voz en la llamada: el alumno habla con el micrófono y el cliente responde en voz alta |
 | [1.1.0](v1.1.0.md) | 19 nov 2026 | Animación "Cómo funciona" con Three.js, videos, capturas de pantalla y `npm run media` |
 | [1.0.0](v1.0.0.md) | 19 nov 2026 | MVP: tareas 1 a 12 de [requisitos.md](../requisitos.md) |
 

@@ -65,18 +65,25 @@ function customerReply(prompt: Prompt): string {
   return replies[Math.min(turn - 1, replies.length - 1)] ?? replies[0];
 }
 
-function agentLines(prompt: Prompt): string[] {
+/** Agent lines of the transcript. "spoken" lines were said out loud (label "AGENT (spoken)"). */
+function agentLines(prompt: Prompt): { text: string; spoken: boolean }[] {
   const text = userTexts(prompt).join("\n");
-  return [...text.matchAll(/^\[#\d+ AGENT\]: (.*)$/gm)].map((m) => m[1]);
+  return [...text.matchAll(/^\[#\d+ AGENT( \(spoken\))?\]: (.*)$/gm)].map((m) => ({
+    text: m[2],
+    spoken: Boolean(m[1]),
+  }));
 }
 
 function evaluatorJson(prompt: Prompt): string {
   const lines = agentLines(prompt);
-  const all = lines.join(" ").toLowerCase();
+  const all = lines
+    .map((l) => l.text)
+    .join(" ")
+    .toLowerCase();
   const corrections: Array<Record<string, string>> = [];
   const betterPhrases: Array<Record<string, string>> = [];
 
-  for (const line of lines) {
+  for (const { text: line, spoken } of lines) {
     if (/\byou account\b/i.test(line)) {
       corrections.push({
         original: line,
@@ -84,7 +91,8 @@ function evaluatorJson(prompt: Prompt): string {
         category: "grammar",
         explanation: PHRASES.possessive[0],
       });
-    } else if (/(^|\s)i(\s|$)/.test(line)) {
+    } else if (!spoken && /(^|\s)i(\s|$)/.test(line)) {
+      // Like the real evaluator, capitalization isn't graded in spoken lines.
       corrections.push({
         original: line,
         corrected: line.replace(/(^|\s)i(\s|$)/g, "$1I$2"),

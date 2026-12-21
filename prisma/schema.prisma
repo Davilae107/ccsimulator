@@ -29,6 +29,12 @@ enum MessageRole {
   customer
 }
 
+/// How the agent produced a message: typed, or spoken and turned into text by the browser.
+enum InputMode {
+  text
+  voice
+}
+
 enum XpSource {
   call
   badge
@@ -226,6 +232,8 @@ model CallMessage {
   seq       Int
   role      MessageRole
   content   String
+  /// Customer messages are always "text" (they are generated, then read aloud in the browser).
+  inputMode InputMode   @default(text) @map("input_mode")
   createdAt DateTime    @default(now()) @map("created_at")
 
   call Call @relation(fields: [callId], references: [id], onDelete: Cascade)

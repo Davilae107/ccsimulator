@@ -7,6 +7,8 @@ export const maxDuration = 60;
 
 /**
  * Sends one agent message and streams the customer's reply as plain text (RF-10).
+ * Body: { content, inputMode?: "text" | "voice" }. Spoken turns arrive already
+ * transcribed by the browser, so voice adds no server work and no AI cost.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/calls/[id]/messages">) {
   const user = await getCurrentUser();
@@ -24,7 +26,12 @@ export async function POST(request: Request, ctx: RouteContext<"/api/calls/[id]/
   }
 
   try {
-    const turn = await submitAgentTurn({ callId: callId.data, userId: user.id, content: body.data.content });
+    const turn = await submitAgentTurn({
+      callId: callId.data,
+      userId: user.id,
+      content: body.data.content,
+      inputMode: body.data.inputMode,
+    });
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {

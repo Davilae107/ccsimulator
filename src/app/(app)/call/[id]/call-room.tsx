@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, PhoneOff, Send, UserRound } from "lucide-react";
+import { AudioLines, Loader2, Mic, PhoneOff, Send, Square, UserRound, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -18,11 +18,29 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { VOICE_PREFERENCES } from "@/lib/voice/preferences";
+import type { PushToTalkError } from "@/lib/voice/push-to-talk";
+import { formatSpokenText } from "@/lib/voice/speech-text";
+import { speechRateFor } from "@/lib/voice/voices";
 import { endCallAction } from "../actions";
+import { useCustomerVoice, useHydrated, usePreference, usePushToTalk } from "./use-voice";
 
-type Message = { id: string; role: "agent" | "customer"; content: string; pending?: boolean };
+type InputMode = "text" | "voice";
 
-type Brief = { title: string; company: string; industry: string; level: string; goals: string[] };
+type Message = { id: string; role: "agent" | "customer"; content: string; inputMode?: InputMode; pending?: boolean };
+
+type Brief = { title: string; company: string; industry: string; level: string; difficulty: number; goals: string[] };
+
+const MIC_ERRORS: Record<PushToTalkError, string> = {
+  "not-allowed": "Microphone access is blocked. Allow it in your browser's site settings, or type your answer.",
+  "no-microphone": "No microphone was found. Connect one, or type your answer.",
+  network: "Voice input needs an internet connection. Check it, or type your answer.",
+  unsupported:
+    "Voice input isn't available in this browser. In Safari, turn on Dictation in the system settings, or use Chrome. You can always type.",
+  failed: "Voice input stopped working. Tap the microphone and try again, or type your answer.",
+};
+
+const NOTHING_HEARD = "I didn't catch that. Tap the microphone and try again.";
 
 function useElapsed(startedAt: string) {
   const [now, setNow] = useState(() => Date.now());
@@ -53,39 +71,53 @@ export function CallRoom(props: {
   const elapsed = useElapsed(props.startedAt);
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  const hydrated = useHydrated();
+  const [voicePreference, setVoicePreference] = usePreference(VOICE_PREFERENCES.customerVoice, "on");
+  const [notice, setNotice] = usePreference(VOICE_PREFERENCES.notice, "");
+  const customerVoiceOn = voicePreference !== "off";
+  const voice = useCustomerVoice({ enabled: customerVoiceOn, rate: speechRateFor(brief.difficulty) });
+  const mic = usePushToTalk();
+  const micBusy = mic.state !== "idle";
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages]);
+  }, [messages, mic.state, mic.liveText]);
 
   const limitReached = turns >= maxTurns;
-  const canSend = !streaming && !ending && !limitReached && input.trim().length > 0;
+  const canSend = !streaming && !ending && !limitReached && !micBusy && input.trim().length > 0;
 
-  async function send() {
-    const content = input.trim();
+  async function send(content: string, inputMode: InputMode) {
     if (!content || streaming || limitReached) return;
     setError(null);
     setStreaming(true);
-    setInput("");
+    if (inputMode === "text") setInput("");
     const localId = `local-${Date.now()}`;
     setMessages((m) => [
       ...m,
-      { id: localId, role: "agent", content },
+      { id: localId, role: "agent", content, inputMode },
       { id: `${localId}-reply`, role: "customer", content: "", pending: true },
     ]);
     setTurns((t) => t + 1);
+    // Talking over the customer stops their voice.
+    voice.begin();
 
     const undo = (message: string) => {
+      voice.cancel();
       setMessages((m) => m.filter((msg) => msg.id !== localId && msg.id !== `${localId}-reply`));
       setTurns((t) => t - 1);
-      setInput(content);
-      setError(message);
+      if (inputMode === "text") {
+        setInput(content);
+        setError(message);
+      } else {
+        setError(`${message} You said: “${content}”`);
+      }
     };
 
     try {
       const res = await fetch(`/api/calls/${callId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, inputMode }),
       });
       if (!res.ok || !res.body) {
         const data = (await res.json().catch(() => null)) as { error?: string; code?: string } | null;
@@ -101,12 +133,14 @@ export function CallRoom(props: {
         if (done) break;
         text += decoder.decode(value, { stream: true });
         setMessages((m) => m.map((msg) => (msg.id === `${localId}-reply` ? { ...msg, content: text } : msg)));
+        voice.update(text);
       }
       text += decoder.decode();
       if (!text.trim()) {
         undo("The customer didn't answer (connection problem). Please send your message again.");
         return;
       }
+      voice.finish(text);
       setMessages((m) =>
         m.map((msg) => (msg.id === `${localId}-reply` ? { ...msg, content: text.trim(), pending: false } : msg)),
       );
@@ -117,12 +151,41 @@ export function CallRoom(props: {
     }
   }
 
+  /** First tap: listen. Second tap: send what was heard as a spoken turn. */
+  async function toggleMic() {
+    if (mic.state === "listening") {
+      mic.finish();
+      return;
+    }
+    if (micBusy || streaming || ending || limitReached) return;
+    voice.cancel();
+    setError(null);
+    if (!notice) setNotice("seen");
+    const result = await mic.listen();
+    if (result.status === "aborted") return;
+    if (result.status === "error") {
+      setError(MIC_ERRORS[result.error]);
+      return;
+    }
+    const text = formatSpokenText(result.text);
+    if (!text) {
+      setError(NOTHING_HEARD);
+      return;
+    }
+    await send(text, "voice");
+  }
+
   function endCall() {
+    mic.abort();
+    voice.cancel();
     startEnding(async () => {
       const result = await endCallAction(callId);
       if (result && !result.ok) setError(result.error);
     });
   }
+
+  const micLabel =
+    mic.state === "listening" ? "Done talking" : mic.state === "stopping" ? "Processing your voice" : "Talk";
 
   return (
     <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
@@ -165,11 +228,34 @@ export function CallRoom(props: {
               Call connected
             </span>
             <span className="font-mono text-sm text-muted-foreground">{elapsed}</span>
+            {voice.speaking && (
+              <span className="flex items-center text-primary" data-testid="customer-speaking">
+                <AudioLines className="size-4 motion-safe:animate-pulse" aria-hidden />
+                <span className="sr-only">Playing the customer&apos;s voice</span>
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-3">
             <span className="text-sm text-muted-foreground" data-testid="turn-counter">
               {turns}/{maxTurns} messages
             </span>
+            {voice.supported && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => setVoicePreference(customerVoiceOn ? "off" : "on")}
+                aria-label={customerVoiceOn ? "Mute the customer" : "Unmute the customer"}
+                title={
+                  customerVoiceOn
+                    ? `Customer voice: ${voice.voiceName ?? "browser default"}`
+                    : "The customer's voice is off"
+                }
+                data-testid="customer-voice-toggle"
+              >
+                {customerVoiceOn ? <Volume2 /> : <VolumeX />}
+              </Button>
+            )}
             <Dialog>
               <DialogTrigger asChild>
                 <Button variant="destructive" size="sm" disabled={ending || streaming}>
@@ -205,7 +291,7 @@ export function CallRoom(props: {
           aria-live="polite"
           data-testid="chat"
         >
-          {messages.length === 0 && (
+          {messages.length === 0 && !micBusy && (
             <p className="m-auto max-w-sm text-center text-sm text-muted-foreground">
               The customer is on the line. Greet them with your name and the company name.
             </p>
@@ -219,6 +305,7 @@ export function CallRoom(props: {
               )}
               <div
                 data-role={m.role}
+                data-input-mode={m.role === "agent" ? (m.inputMode ?? "text") : undefined}
                 className={cn(
                   "max-w-[80%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap",
                   m.role === "agent"
@@ -226,11 +313,33 @@ export function CallRoom(props: {
                     : "rounded-bl-sm bg-card shadow-sm ring-1 ring-border",
                 )}
               >
+                {m.role === "agent" && m.inputMode === "voice" && (
+                  <>
+                    <Mic className="mr-1 inline size-3 align-[-1px] opacity-75" aria-hidden />
+                    <span className="sr-only">(spoken) </span>
+                  </>
+                )}
                 {m.content ||
                   (m.pending ? <span className="text-muted-foreground italic">Customer is speaking…</span> : null)}
               </div>
             </div>
           ))}
+          {micBusy && (
+            // Interim results change many times per second: screen readers get the final message instead.
+            <div className="flex justify-end" aria-live="off" data-testid="live-transcript">
+              <div className="max-w-[80%] rounded-2xl rounded-br-sm border-2 border-dashed border-primary/40 bg-primary/5 px-3 py-2 text-sm">
+                <span className="mb-0.5 flex items-center gap-1 text-xs font-medium text-primary">
+                  <Mic className="size-3" aria-hidden />
+                  {mic.state === "stopping" ? "Finishing…" : "Listening…"}
+                </span>
+                {mic.liveText ? (
+                  <span>{mic.liveText}</span>
+                ) : (
+                  <span className="text-muted-foreground italic">Start speaking</span>
+                )}
+              </div>
+            </div>
+          )}
           <div ref={bottomRef} />
         </CardContent>
 
@@ -252,27 +361,82 @@ export function CallRoom(props: {
               <Loader2 className="size-4 animate-spin" /> Evaluating your call… this can take a few seconds.
             </p>
           )}
+          {mic.supported && !notice && (
+            <div
+              className="flex items-start gap-2 rounded-lg bg-secondary p-2 text-xs text-secondary-foreground"
+              data-testid="voice-notice"
+            >
+              <Mic className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <p className="flex-1">
+                Tap the microphone, speak, then tap it again to send. Your browser turns your voice into text with an
+                online service (Google in Chrome, Microsoft in Edge, Apple in Safari). CC Simulator keeps only the text,
+                never your audio.
+              </p>
+              <Button type="button" size="xs" variant="ghost" onClick={() => setNotice("seen")}>
+                Got it
+              </Button>
+            </div>
+          )}
+          {hydrated && !mic.supported && (
+            <p className="text-xs text-muted-foreground" data-testid="voice-unsupported">
+              Voice input works in Chrome and Safari. In this browser, type your answers.
+            </p>
+          )}
           <form
             className="flex items-end gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              void send();
+              if (canSend) void send(input.trim(), "text");
             }}
           >
+            {mic.supported && (
+              <Button
+                type="button"
+                size="icon-lg"
+                variant={mic.state === "listening" ? "destructive" : "secondary"}
+                className="relative rounded-full"
+                onClick={() => void toggleMic()}
+                disabled={mic.state === "stopping" || (!micBusy && (streaming || ending || limitReached))}
+                aria-label={micLabel}
+                title={micLabel}
+                data-testid="mic-button"
+                data-state={mic.state}
+              >
+                {mic.state === "stopping" ? (
+                  <Loader2 className="animate-spin" />
+                ) : mic.state === "listening" ? (
+                  <Square className="fill-current" />
+                ) : (
+                  <Mic />
+                )}
+                {mic.state === "listening" && (
+                  <span
+                    className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-destructive motion-safe:animate-ping"
+                    aria-hidden
+                  />
+                )}
+              </Button>
+            )}
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
-                  void send();
+                  if (canSend) void send(input.trim(), "text");
                 }
               }}
-              placeholder={messages.length === 0 ? "Greet the customer…" : "Type your answer…"}
+              placeholder={
+                micBusy
+                  ? "Listening… tap the microphone again to send"
+                  : messages.length === 0
+                    ? "Greet the customer…"
+                    : "Type your answer…"
+              }
               aria-label="Your message"
               maxLength={1000}
               rows={2}
-              disabled={ending || limitReached}
+              disabled={ending || limitReached || micBusy}
               className="min-h-11 resize-none"
             />
             <Button type="submit" size="icon-lg" disabled={!canSend} aria-label="Send">

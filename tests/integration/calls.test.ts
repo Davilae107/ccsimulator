@@ -185,6 +185,33 @@ describe("call engine", () => {
     });
   });
 
+  it("saves spoken turns as voice and passes them to the customer as plain text (v1.2.0)", async () => {
+    const model = mockCustomer("Okay.");
+    const { user } = await newStudent();
+    const call = await startCall({ userId: user.id, scenarioId: "telecom-address-change" });
+
+    const spoken = await submitAgentTurn({
+      callId: call.id,
+      userId: user.id,
+      content: "Thank you for calling SkyLink Mobile",
+      inputMode: "voice",
+    });
+    await readAll(spoken.textStream);
+    expect(await spoken.completion).toBe("Okay.");
+    await talk(call.id, user.id, "Can I have your account number?");
+
+    const messages = await prisma.callMessage.findMany({ where: { callId: call.id }, orderBy: { seq: "asc" } });
+    expect(messages.map((m) => [m.role, m.inputMode])).toEqual([
+      ["agent", "voice"],
+      ["customer", "text"],
+      ["agent", "text"],
+      ["customer", "text"],
+    ]);
+    // The engine is the same for voice (RNF-06): the customer model only sees text turns.
+    const firstPrompt = model.doStreamCalls[0].prompt.filter((m) => m.role === "user");
+    expect(JSON.stringify(firstPrompt)).toContain("Thank you for calling SkyLink Mobile");
+  });
+
   it("ends calls: with messages they wait for evaluation, empty ones are abandoned", async () => {
     mockCustomer();
     const { user } = await newStudent();

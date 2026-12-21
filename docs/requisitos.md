@@ -256,6 +256,8 @@ Ejemplo de la salida del evaluador, validada con zod:
 | **2. Profundidad** | Medidor de satisfacción en vivo, clientes que cuelgan, panel CRM falso, pistas pagadas con monedas, banco de vocabulario con repaso espaciado, retos diarios y editor de escenarios para profesores |
 | **3. Voz** | Voz a texto y texto a voz, acentos, evaluación de pronunciación y tienda de avatares y decoración |
 
+> Actualización (3 de diciembre de 2026): la voz a texto y el texto a voz de la llamada se adelantaron y se entregaron en la v1.2.0 como primera parte de la fase 2. Usan el reconocimiento y las voces del navegador. Los acentos, la evaluación de pronunciación y la tienda siguen en la fase 3. Detalle en [docs/versiones/v1.2.0.md](versiones/v1.2.0.md).
+
 ## 10. Tareas
 
 ### Tarea 1: Crear el proyecto
@@ -381,3 +383,4 @@ Notas:
 - Guardar en caché el prompt fijo de cada personaje baja el costo de entrada.
 - La traducción al español con Haiku agrega menos de 1 centavo por evaluación y solo se paga una vez.
 - La voz (fase 3) costará varias veces más que el texto. Ese costo se calculará al empezar esa fase.
+  - Actualización (v1.2.0): la voz de la llamada usa el reconocimiento y las voces del navegador, así que no suma costo de IA. Una voz de un proveedor de pago se evaluaría aparte.

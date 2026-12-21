@@ -32,12 +32,18 @@ export default async function CallPage({ params }: PageProps<"/call/[id]">) {
       agentName={user.displayName}
       maxTurns={MAX_AGENT_MESSAGES_PER_CALL}
       initialTurns={call.agentTurns}
-      initialMessages={call.messages.map((m) => ({ id: m.id, role: m.role, content: m.content }))}
+      initialMessages={call.messages.map((m) => ({
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        inputMode: m.inputMode,
+      }))}
       brief={{
         title: scenario.title,
         company: scenario.company,
         industry: scenario.industry,
         level: `Level ${scenario.difficulty} · ${level.name} (${level.cefr})`,
+        difficulty: scenario.difficulty,
         goals: scenario.goals,
       }}
     />

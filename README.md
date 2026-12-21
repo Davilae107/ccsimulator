@@ -1,8 +1,8 @@
 # CC Simulator
 
-Juego web para practicar inglés de call center: el alumno hace de agente, una IA hace de cliente y, al terminar cada llamada, recibe un puntaje, sus errores corregidos y frases más profesionales. Gana XP, CC Coins, insignias y puestos en el ranking.
+Juego web para practicar inglés de call center: el alumno hace de agente, escribiendo o hablando con el micrófono; una IA hace de cliente y le contesta en voz alta. Al terminar cada llamada recibe un puntaje, sus errores corregidos y frases más profesionales. Gana XP, CC Coins, insignias y puestos en el ranking.
 
-Los requisitos y el plan están en [docs/requisitos.md](docs/requisitos.md). Este repositorio implementa la versión 1 (tareas 1 a 12). Los cambios de cada versión están en [docs/versiones](docs/versiones/README.md); la actual es la [1.1.0](docs/versiones/v1.1.0.md).
+Los requisitos y el plan están en [docs/requisitos.md](docs/requisitos.md). Este repositorio implementa la versión 1 (tareas 1 a 12) y la voz en la llamada, primera parte de la fase 2. Los cambios de cada versión están en [docs/versiones](docs/versiones/README.md); la actual es la [1.2.0](docs/versiones/v1.2.0.md).
 
 ## Cómo funciona
 
@@ -68,7 +68,7 @@ src/
   app/                    páginas (App Router) y server actions
     (auth)/               login, registro con código, cambio de contraseña
     (app)/                zona privada: dashboard, play, call/[id], history, leaderboard, profile, teacher, admin
-    api/calls/[id]/messages   POST: turno del agente → respuesta del cliente en streaming
+    api/calls/[id]/messages   POST: turno del agente (escrito o hablado) → respuesta del cliente en streaming
     api/auth/[...all]     Better Auth
     how-it-works/         página pública con la animación y los videos
   components/
@@ -76,7 +76,8 @@ src/
   lib/
     game/                 reglas puras: puntaje, XP, rangos, rachas, insignias, rankings, fechas por zona horaria
     ai/                   modelos (AI SDK), prompt del cliente, evaluador, traductor, precios, modelo simulado
-    calls/engine.ts       motor de llamadas por turnos de texto (listo para voz, RNF-06)
+    calls/engine.ts       motor de llamadas por turnos de texto; guarda si cada turno fue escrito o hablado (RNF-06)
+    voice/                voz en el navegador: pulsar para hablar, voz del cliente, elección de voz
     services/             registro, evaluación, recompensas, rankings, gestión de profesor/admin
     permissions.ts        reglas de autorización
     session.ts            capa de acceso al usuario actual (todas las páginas y acciones pasan por aquí)
@@ -103,6 +104,23 @@ Puntos clave:
 | `mock`        | Modelos simulados, sin red ni costo.                                                                                                                        |
 
 Los precios usados para el panel de costos están en `src/lib/ai/pricing.ts`.
+
+## Voz en la llamada (v1.2.0)
+
+- **Hablar:** el alumno toca el micrófono, habla y lo vuelve a tocar para enviar. El navegador convierte la voz en texto con la Web Speech API (`src/lib/voice/push-to-talk.ts`). La app recibe solo el texto y nunca guarda audio.
+- **Escuchar:** la respuesta del cliente se lee en voz alta frase por frase con `speechSynthesis` mientras llega (`src/lib/voice/customer-voice.ts`). Se usa la voz en inglés más natural del navegador (`src/lib/voice/voices.ts`) y la velocidad depende del nivel. El alumno puede silenciarla.
+- **Evaluación:** los turnos hablados se guardan con `call_messages.input_mode = 'voice'` y el evaluador los recibe como `AGENT (spoken)`. En ellos no califica la puntuación, las mayúsculas ni la ortografía.
+- **Costo:** ninguno extra; la voz no llama a la IA.
+- El chat de texto sigue disponible siempre. El micrófono necesita `localhost` o HTTPS.
+
+| Navegador             | Hablar                                                                           | Escuchar al cliente                     |
+| --------------------- | -------------------------------------------------------------------------------- | --------------------------------------- |
+| Chrome (PC y Android) | Sí; el audio pasa por Google                                                     | Sí, normalmente con "Google US English" |
+| Safari (Mac y iPhone) | Sí, con el Dictado del sistema activado; el audio pasa por Apple                 | Sí                                      |
+| Edge                  | A veces: tiene la API, pero su soporte es irregular; el audio pasa por Microsoft | Sí, con sus voces "Natural"             |
+| Firefox               | No: el micrófono no aparece y se escribe                                         | Sí                                      |
+
+Las pruebas nunca usan micrófono ni altavoces: `tests/unit/voice.test.ts` y `tests/e2e/voice-call.spec.ts` los reemplazan por simulaciones. Detalle, mediciones y limitaciones en [v1.2.0](docs/versiones/v1.2.0.md).
 
 ## Despliegue en Vercel con Neon (tarea 4)
 
@@ -134,3 +152,4 @@ Los encabezados de seguridad están en `next.config.ts` (X-Frame-Options, HSTS, 
 - La primera llamada del día solo da los 25 XP si la llamada tiene 4 o más mensajes, para que no se pueda ganar XP con llamadas vacías.
 - Se permite una sola llamada abierta a la vez por alumno.
 - El caché de prompts (mencionado como ahorro en el Anexo A) todavía no está activado.
+- La voz a texto y el texto a voz estaban en la fase 3. Se adelantaron a la fase 2 (v1.2.0) y usan el navegador, así que no tienen el costo extra que preveía el Anexo A. Los acentos y la evaluación de pronunciación siguen pendientes.

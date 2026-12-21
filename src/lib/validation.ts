@@ -48,12 +48,16 @@ export const changePasswordSchema = z
     path: ["newPassword"],
   });
 
+/** "voice": the agent spoke and the browser turned it into text (v1.2.0). */
+export const inputModeSchema = z.enum(["text", "voice"]);
+
 export const agentMessageSchema = z.object({
   content: z
     .string()
     .trim()
     .min(1, "Write a message.")
     .max(MAX_AGENT_MESSAGE_LENGTH, `Keep messages under ${MAX_AGENT_MESSAGE_LENGTH} characters.`),
+  inputMode: inputModeSchema.default("text"),
 });
 
 export const idSchema = z.string().min(1).max(64);

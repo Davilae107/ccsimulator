@@ -97,6 +97,21 @@ describe("evaluation (task 6)", () => {
   });
 });
 
+describe("spoken turns (v1.2.0)", () => {
+  it("tells the evaluator which agent lines were spoken", async () => {
+    const model = mockModel("evaluator", [VALID], SONNET);
+    const { academy, user } = await setup();
+    const call = await createEndedCall({ userId: user.id, academyId: academy.id, agentTurns: 2 });
+    await prisma.callMessage.updateMany({ where: { callId: call.id, seq: 1 }, data: { inputMode: "voice" } });
+
+    expect((await evaluateCall({ callId: call.id })).ok).toBe(true);
+    const sent = JSON.stringify(model.doGenerateCalls[0].prompt);
+    expect(sent).toContain("[#1 AGENT (spoken)]: Agent line 1");
+    expect(sent).toContain("[#3 AGENT]: Agent line 2");
+    expect(sent).toContain("Lines marked AGENT (spoken) were said out loud");
+  });
+});
+
 describe("XP, coins, rank and badges (task 8, 10)", () => {
   it("grants XP with the formula, the daily bonus, coins and the First Call badge", async () => {
     mockModel("evaluator", [VALID], SONNET);

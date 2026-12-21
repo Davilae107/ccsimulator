@@ -143,7 +143,12 @@ export default async function ResultsPage({ params }: PageProps<"/call/[id]/resu
         <CardContent>
           <Transcript
             agentName={call.user.displayName}
-            messages={call.messages.map((m) => ({ id: m.id, role: m.role, content: m.content }))}
+            messages={call.messages.map((m) => ({
+              id: m.id,
+              role: m.role,
+              content: m.content,
+              inputMode: m.inputMode,
+            }))}
           />
         </CardContent>
       </Card>
